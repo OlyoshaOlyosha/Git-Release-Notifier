@@ -1,159 +1,164 @@
 # Git-Release-Notifier 🤖
 
-Telegram-бот для отслеживания новых релизов на GitHub.  
-Он автоматически проверяет добавленные репозитории и присылает уведомления о каждом новом релизе.
+**English** | [Русский](README.ru.md)
 
-## Возможности
+Telegram bot that tracks new GitHub releases.  
+It automatically checks the repositories you add and sends a notification for every new release.
 
-- Добавление публичных GitHub-репозиториев по ссылке
-- Просмотр последних трёх релизов для каждого репозитория
-- Автоматическая проверка раз в час (настраивается) и мгновенные уведомления о новых релизах
-- Автоматический перевод релизов: кнопка «🌐 Перевести» под каждым релизом и опциональный автоперевод в настройках
-- Ручная проверка выбранных репозиториев командой `/check`
-- Удобное управление списком: редактирование URL, удаление, пагинация
-- Постоянное хранение подписок в JSON-файле
-- Ротация логов с ограничением размера
-- Опциональная поддержка GitHub-токена для повышения лимитов API и доступа к приватным репозиториям
+The bot's interface is in Russian.
 
-## Предварительные требования
+## Features
 
-- **Python 3.11** или новее
-- Установленные пакеты: `aiogram`, `aiohttp`, `python-dotenv`, `tg-rich-converter` (см. `requirements.txt`)
--- **Telegram Bot Token**, полученный у [@BotFather](https://t.me/BotFather)
+- Add public GitHub repositories by URL
+- View the last three releases of each repository
+- Automatic hourly check (configurable) with instant notifications about new releases
+- Automatic release translation: a "🌐 Перевести" (Translate) button under every release, plus optional auto-translate in settings
+- Manual check of your repositories with `/check`
+- Convenient list management: edit the URL, delete, pagination
+- Subscriptions stored persistently in a JSON file
+- Log rotation with a size limit
+- Optional GitHub token to raise API limits and access private repositories
 
-## Быстрый старт
+## Prerequisites
 
-1. Клонируйте репозиторий и перейдите в папку проекта:
+- **Python 3.11** or newer
+- Installed packages: `aiogram`, `aiohttp`, `python-dotenv`, `tg-rich-converter` (see `requirements.txt`)
+- **Telegram Bot Token**, obtained from [@BotFather](https://t.me/BotFather)
+
+## Quick start
+
+1. Clone the repository and go to the project folder:
    ```bash
-   git clone <url-репозитория>
+   git clone <repository-url>
    cd Git-Release-Notifier
    ```
 
-2. Установите зависимости:
+2. Install the dependencies:
    ```bash
    pip install -r requirements.txt
    ```
 
-3. Создайте файл `.env` в корне проекта и укажите токен бота, а также (при желании) GitHub-токен:
+3. Create a `.env` file in the project root with the bot token and, optionally, a GitHub token:
    ```
    BOT_TOKEN=123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11
    GITHUB_TOKEN=ghp_yourGitHubTokenHere
    ```
-   `GITHUB_TOKEN` — необязательный параметр. Если его не задать, бот будет работать с лимитом 60 запросов/час к GitHub API.
+   `GITHUB_TOKEN` is optional. Without it the bot works within the 60 requests/hour GitHub API limit.
 
-4. Запустите бота:
+4. Start the bot:
    ```bash
    python main.py
    ```
 
-Бот начнёт опрос серверов Telegram. Остановить можно нажатием `Ctrl+C` — произойдёт корректное завершение фоновых задач.
+The bot starts polling the Telegram servers. Press `Ctrl+C` to stop — background tasks shut down gracefully.
 
-## Конфигурация
+## Configuration
 
-Все параметры собраны в файле `core/config.py`. Основные настройки:
+All settings live in `core/config.py`. The main ones:
 
-| Параметр                | По умолчанию         | Описание                                                                                     |
-|-------------------------|----------------------|----------------------------------------------------------------------------------------------|
-| `BOT_TOKEN`             | (пусто)              | Токен Telegram бота. **Обязателен**, читается из `.env`                                     |
-| `GITHUB_TOKEN`          | (пусто)              | Персональный токен GitHub. Повышает лимит запросов до 5000/час и даёт доступ к приватным репозиториям (при наличии прав). Задаётся в `.env` |
-| `TARGET_LANG`           | `ru`                 | Язык перевода по умолчанию для новых пользователей (бесплатный Google-переводчик, без ключа). Автоперевод у каждого пользователя выключен по умолчанию и включается в ⚙️ Настройках бота. Задаётся в `.env` |
-| `SUBSCRIPTIONS_FILE`    | `subscriptions.json` | Файл, в котором хранятся подписки пользователей                                              |
-| `CHECK_INTERVAL_SEC`    | `3600`               | Интервал (в секундах) полного цикла фоновой проверки всех репозиториев (1 час)               |
-| `API_DELAY_SEC`         | `3.0`                | Задержка между запросами к GitHub API для соблюдения лимитов (секунды)                       |
-| `REPOS_PER_PAGE`        | `10`                 | Количество репозиториев на одной странице в списке                                          |
-| `LOG_DIR`               | `logs`               | Папка для файлов логов                                                                      |
-| `LOG_FILE`              | `bot.log`            | Имя файла логов                                                                              |
-| `LOG_MAX_BYTES`         | `5 * 1024 * 1024`    | Максимальный размер одного лог-файла (5 МБ)                                                  |
-| `LOG_BACKUP_COUNT`      | `3`                  | Количество ротируемых архивов логов                                                         |
+| Parameter               | Default              | Description                                                                                     |
+|-------------------------|----------------------|-------------------------------------------------------------------------------------------------|
+| `BOT_TOKEN`             | (empty)              | Telegram bot token. **Required**, read from `.env`                                             |
+| `GITHUB_TOKEN`          | (empty)              | Personal GitHub token. Raises the limit to 5000 requests/hour and gives access to private repositories (given the token has the rights). Set in `.env` |
+| `TARGET_LANG`           | `ru`                 | Default translation language for new users (free Google translator, no key). Auto-translate is off by default for every user and is enabled in the bot's ⚙️ Settings. Set in `.env` |
+| `SUBSCRIPTIONS_FILE`    | `subscriptions.json` | File that stores user subscriptions                                                            |
+| `CHECK_INTERVAL_SEC`    | `3600`               | Interval (in seconds) of a full background check cycle over all repositories (1 hour)          |
+| `API_DELAY_SEC`         | `3.0`                | Delay between GitHub API requests to respect the limits (seconds)                               |
+| `REPOS_PER_PAGE`        | `10`                 | Number of repositories per page in the list                                                    |
+| `LOG_DIR`               | `logs`               | Log folder                                                                                      |
+| `LOG_FILE`              | `bot.log`            | Log file name                                                                                   |
+| `LOG_MAX_BYTES`         | `5 * 1024 * 1024`    | Maximum size of a single log file (5 MB)                                                        |
+| `LOG_BACKUP_COUNT`      | `3`                  | Number of rotated backups                                                                       |
 
-### Перевод релизов
+### Release translation
 
-Под каждым релизом есть кнопка **🌐 Перевести** — перевод подгружается по
-нажатию, и та же кнопка превращается в **🌐 Показать оригинал**. В меню
-**⚙️ Настройки** можно включить автоперевод (релизы будут приходить сразу
-переведёнными) и выбрать язык: пресеты ru/en/de/es/fr или любой свой код
-(например `de-AT`). Настройки хранятся у каждого пользователя отдельно.
+Every release has a **🌐 Перевести** (Translate) button underneath — the
+translation loads on press, and the same button turns into **🌐 Показать
+оригинал** (Show original). In the **⚙️ Настройки** (Settings) menu you can
+enable auto-translate (releases arrive already translated) and pick a language:
+presets ru/en/de/es/fr or any custom code (for example `de-AT`). Settings are
+stored per user.
 
-> Чтобы изменить значения, отредактируйте константы в `core/config.py`.  
-> Прямое изменение через переменные окружения (кроме токенов) не предусмотрено.
+> To change the values, edit the constants in `core/config.py`.  
+> Overriding them through environment variables (other than the tokens) is not supported.
 
-## Использование
+## Usage
 
-После запуска бот ожидает команды и нажатия кнопок в Telegram.
+Once started, the bot waits for commands and button presses in Telegram.
 
-### Основные команды
+### Main commands
 
-- `/start` – приветственное сообщение и главное меню.
-- `/help` – краткая справка по возможностям.
-- `/check` – ручная проверка всех ваших репозиториев с указанием времени последней проверки.
-- `/add <ссылка>` – добавить репозиторий одной строкой, например `/add https://github.com/psf/requests`.
-- `/export` – выгрузить список ваших репозиториев.
+- `/start` – welcome message and main menu.
+- `/help` – brief overview of the features.
+- `/check` – manual check of all your repositories with the time of the last check.
+- `/add <url>` – add a repository in one line, for example `/add https://github.com/psf/requests`.
+- `/export` – export the list of your repositories.
 
-### Главное меню (постоянная клавиатура)
+### Main menu (persistent keyboard)
 
-- **📋 Мои репозитории** – показывает список отслеживаемых репозиториев с постраничной навигацией.
-- **➕ Добавить репозиторий** – запускает диалог добавления нового репозитория.
+- **📋 Мои репозитории** (My repositories) – shows the list of tracked repositories with pagination.
+- **➕ Добавить репозиторий** (Add repository) – starts the add-repository dialog.
 
-### Управление репозиториями
+### Managing repositories
 
-**Добавление**  
-Нажмите «Добавить репозиторий» и отправьте полную ссылку на публичный GitHub-репозиторий, например:  
+**Adding**  
+Press "Add repository" and send the full URL of a public GitHub repository, for example:  
 `https://github.com/psf/requests`
 
-Бот проверит существование репозитория, запишет последний известный релиз и добавит его в ваш список. Если указан `GITHUB_TOKEN`, можно добавлять также приватные репозитории, доступные этому токену.
+The bot verifies that the repository exists, records its latest known release and adds it to your list. If `GITHUB_TOKEN` is set, you can also add private repositories the token has access to.
 
-**Просмотр**  
-В списке репозиториев нажмите на название. Откроется детальный вид:
-- ссылка на репозиторий;
-- последние три релиза (тег, название, дата);
-- дата последней проверки.
+**Viewing**  
+Tap a repository name in the list. A detailed view opens with:
+- the repository link;
+- the last three releases (tag, name, date);
+- the date of the last check.
 
-Кнопки в детальном виде:
-- **✏️ Изменить** – сменить URL репозитория (с повторной валидацией).
-- **🗑 Удалить** – удалить репозиторий после подтверждения.
-- **⬅️ Назад** – вернуться к общему списку.
+Buttons in the detailed view:
+- **✏️ Изменить** (Edit) – change the repository URL (validated again).
+- **🗑 Удалить** (Delete) – remove the repository after confirmation.
+- **⬅️ Назад** (Back) – return to the list.
 
-**Ручная проверка конкретного репозитория**  
-В представлении `/check` рядом с каждым репозиторием есть кнопка 🔄 — она принудительно запрашивает свежие данные и обновляет кеш релизов.
+**Manual check of a single repository**  
+In the `/check` view, every repository has a 🔄 button — it forces a fresh fetch and updates the release cache.
 
-### Фоновый мониторинг
+### Background monitoring
 
-Бот автоматически проверяет все уникальные репозитории раз в час (по умолчанию).  
-Если обнаружен новый релиз (его ID больше сохранённого), подписчику приходит уведомление в личные сообщения.  
-Уведомление содержит название репозитория, тег, ссылку на релиз и полное описание релиза.
+The bot automatically checks all unique repositories once an hour (by default).  
+When a new release is found (its ID is greater than the stored one), the subscriber gets a direct message.  
+The notification contains the repository name, the tag, a link to the release and the full release notes.
 
-### Разовый запуск по расписанию
+### One-shot run on a schedule
 
-Вместо постоянно работающего бота можно запускать одну проверку и выходить:
+Instead of a bot that runs around the clock, you can run a single check and exit:
 
 ```bash
 python main.py --once
 ```
 
-Перед проверкой бот обрабатывает команды, накопившиеся с прошлого запуска
-(Telegram хранит их сутки), — например `/add https://github.com/psf/requests`,
-отправленный в любой момент между запусками. Меню и кнопки в этом режиме не
-работают, уведомления приходят сразу переведёнными (язык из настроек
-пользователя, иначе `TARGET_LANG`) и без кнопки перевода. На Windows консоль
-можно скрыть, запустив `pythonw.exe` вместо `python.exe`; рабочая папка задачи —
-корень проекта (там лежат `.env` и `subscriptions.json`).
+Before the check, the bot applies the commands queued since the previous run
+(Telegram keeps them for 24 hours) — for example a `/add https://github.com/psf/requests`
+sent at any point in between. The menu and buttons do not work in this mode;
+notifications arrive already translated (the user's language, otherwise
+`TARGET_LANG`) and without the translate button. On Windows the console can be
+hidden by running `pythonw.exe` instead of `python.exe`; the task's working
+directory is the project root (where `.env` and `subscriptions.json` live).
 
-## Логирование
+## Logging
 
-Логи записываются одновременно в консоль и в файл `logs/bot.log`.  
-Ротация настроена: при достижении 5 МБ создаётся новый файл, а старые архивируются (хранятся до 3 файлов).  
-Уровень логирования — `INFO`. При ошибках в консоль и лог попадает полная трассировка.
+Logs are written both to the console and to the file `logs/bot.log`.  
+Rotation is configured: at 5 MB a new file is created and the old one is archived (up to 3 files are kept).  
+Log level is `INFO`. On errors the full traceback goes to the console and the log.
 
-## Ограничения
+## Limitations
 
-- **Лимиты GitHub API**  
-  - Без токена GitHub действует ограничение **60 запросов в час** для одного IP. При большом количестве репозиториев или частых ручных проверках возможна блокировка.  
-  - Если в `.env` задан `GITHUB_TOKEN`, лимит возрастает до **5000 запросов в час**.  
-  - Токен также позволяет отслеживать приватные репозитории, к которым у токена есть доступ. Получить токен можно в [настройках GitHub](https://github.com/settings/tokens).
+- **GitHub API limits**  
+  - Without a token GitHub allows **60 requests per hour** per IP. With many repositories or frequent manual checks you may hit the limit.  
+  - If `GITHUB_TOKEN` is set in `.env`, the limit rises to **5000 requests per hour**.  
+  - The token also lets you track the private repositories it has access to. You can get one in [GitHub settings](https://github.com/settings/tokens).
 
-- **Хранение подписок** – все данные хранятся локально в файле `subscriptions.json`. При необходимости делайте резервные копии.
-- **Нельзя запускать несколько экземпляров бота** – это приведёт к дублированию проверок и уведомлений.
+- **Subscription storage** – all data is stored locally in `subscriptions.json`. Back it up when needed.
+- **Never run several bot instances** – it leads to duplicated checks and notifications.
 
-## Лицензия
+## License
 
-Проект распространяется под лицензией MIT (см. файл `LICENSE`).
+The project is distributed under the MIT license (see the `LICENSE` file).
