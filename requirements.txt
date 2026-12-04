@@ -1,4 +1,5 @@
-aiogram>=3.31.0
+aiogram[proxy]>=3.31.0
 aiohttp>=3.14.5
+Babel>=2.13.0,<3
 python-dotenv>=1.2.2
 tg-rich-converter>=0.5.1
