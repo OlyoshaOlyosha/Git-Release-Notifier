@@ -17,6 +17,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.aiohttp import AiohttpSession
 
 from core import config
+from github import checker
 from github.checker import background_checker, run_check_cycle
 from ui.handlers import router
 from ui.settings import router as settings_router
@@ -70,6 +71,7 @@ async def main() -> None:
 
     # One‑shot mode: run a single check and exit
     if "--once" in sys.argv:
+        checker.ONE_SHOT = True
         await run_check_cycle(bot)
         await bot.session.close()
         return

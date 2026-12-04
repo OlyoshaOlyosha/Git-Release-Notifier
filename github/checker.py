@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from aiogram.types import InputRichMessage
 from tg_rich_converter import to_rich
 
-from core.config import ADMIN_USER_ID, API_DELAY_SEC, CHECK_INTERVAL_SEC
+from core.config import ADMIN_USER_ID, API_DELAY_SEC, CHECK_INTERVAL_SEC, TARGET_LANG
 from core.models import (
     CachedReleaseInfo,
     ReleaseInfo,
@@ -41,6 +41,10 @@ NAME_CACHE: dict[tuple[int, str], str] = {}
 # to re-render the message without re-fetching GitHub. Bounded, oldest evicted.
 RELEASE_CACHE: OrderedDict[int, dict] = OrderedDict()
 _CACHE_LIMIT = 200
+
+# Set by ``main.py --once``: the process exits right after the cycle, so nobody
+# can answer the translate button. Notifications go out pre-translated, no button.
+ONE_SHOT = False
 
 
 def _cache_put(cache: OrderedDict, key, value) -> None:
@@ -358,7 +362,10 @@ async def _send_release_notification(
     caller logs the failure.
     """
     settings = settings or {}
-    lang = settings.get("translate_lang") if settings.get("auto_translate") else None
+    if ONE_SHOT:
+        lang = settings.get("translate_lang") or TARGET_LANG
+    else:
+        lang = settings.get("translate_lang") if settings.get("auto_translate") else None
     full_html = await build_release_html(release, repo_name, header, lang)
 
     rid = release.get("id")
@@ -369,8 +376,9 @@ async def _send_release_notification(
             {"release": release, "repo_name": repo_name, "header": header, "repo_index": repo_index},
         )
 
+    markup = None if ONE_SHOT else release_translate_keyboard(rid, translated=lang is not None, repo_index=repo_index)
     await bot.send_rich_message(
         chat_id=uid,
         rich_message=InputRichMessage(html=full_html),
-        reply_markup=release_translate_keyboard(rid, translated=lang is not None, repo_index=repo_index),
+        reply_markup=markup,
     )

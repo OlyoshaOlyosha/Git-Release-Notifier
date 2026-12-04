@@ -279,3 +279,43 @@ async def test_run_check_cycle_fetch_failure_notifies_admin(monkeypatch, fake_bo
     _captured, admin, _sent = await _run_cycle(monkeypatch, fake_bot, subs, None, [], fetch_raises=True)
     assert fake_bot.rich_sent == []
     assert admin  # notify_admin was called
+
+
+# ---------------------------------------------------------------------------
+# One-shot mode (--once from Task Scheduler): no bot is running afterwards, so
+# the toggle button is dead. Send pre-translated, without the button.
+# ---------------------------------------------------------------------------
+
+
+async def test_send_release_notification_once_mode_translates_without_button(monkeypatch, fake_bot):
+    monkeypatch.setattr(checker, "ONE_SHOT", True)
+    monkeypatch.setattr(checker, "to_rich", lambda b: f"<b>{b}</b>")
+
+    async def _fake_translate(text, lang):
+        return f"[{lang}] {text}"
+
+    monkeypatch.setattr(checker, "translate_text", _fake_translate)
+    checker.NAME_CACHE.clear()
+    rel = make_release(rid=3, tag="v1.0", name="R", body="hi")
+    await _send_release_notification(fake_bot, 42, "owner/repo", rel, settings={})
+    assert len(fake_bot.rich_sent) == 1
+    _, rich_msg, kwargs = fake_bot.rich_sent[0]
+    assert "[ru] hi" in rich_msg.html
+    assert "[ru] R" in rich_msg.html
+    assert kwargs["reply_markup"] is None
+
+
+async def test_send_release_notification_once_mode_respects_user_language(monkeypatch, fake_bot):
+    monkeypatch.setattr(checker, "ONE_SHOT", True)
+    monkeypatch.setattr(checker, "to_rich", lambda _b: "<b>rendered</b>")
+    seen = []
+
+    async def _fake_translate(text, lang):
+        seen.append(lang)
+        return f"[{lang}] {text}"
+
+    monkeypatch.setattr(checker, "translate_text", _fake_translate)
+    checker.NAME_CACHE.clear()
+    rel = make_release(rid=3, tag="v1.0", name="R", body="hi")
+    await _send_release_notification(fake_bot, 42, "o/r", rel, settings={"translate_lang": "de"})
+    assert seen == ["de", "de"]
