@@ -25,6 +25,29 @@ from ui.settings import router as settings_router
 logger = logging.getLogger(__name__)
 
 
+async def drain_updates(bot: Bot, dp: Dispatcher) -> int:
+    """Handle everything Telegram queued while the bot was offline; return the count.
+
+    Used by ``--once``: commands sent between runs (/add, etc.) are applied
+    before the check cycle. Stops at the first empty poll.
+    """
+    offset: int | None = None
+    handled = 0
+    while True:
+        updates = await bot.get_updates(offset=offset, timeout=0)
+        if not updates:
+            return handled
+        for update in updates:
+            # Confirm each update individually so a crashing handler never replays it.
+            offset = update.update_id + 1
+            try:
+                await dp.feed_update(bot, update)
+            except Exception:
+                logger.exception("Update %s handling failed", update.update_id)
+            else:
+                handled += 1
+
+
 async def main() -> None:
     """Set up the bot, register the router, start the background checker, and begin polling."""
     # Create logs directory if it doesn't exist
@@ -69,16 +92,17 @@ async def main() -> None:
         raise
     logger.info("Bot authorized as @%s (id=%s)", me.username, me.id)
 
-    # One‑shot mode: run a single check and exit
+    dp = Dispatcher()
+    dp.include_router(router)
+    dp.include_router(settings_router)
+
+    # One‑shot mode: apply commands queued while offline, run a single check and exit
     if "--once" in sys.argv:
+        logger.info("Handling queued updates: %s", await drain_updates(bot, dp))
         checker.ONE_SHOT = True
         await run_check_cycle(bot)
         await bot.session.close()
         return
-
-    dp = Dispatcher()
-    dp.include_router(router)
-    dp.include_router(settings_router)
 
     # Launch the background checker and polling as named tasks so their
     # lifecycle is observable: a polling crash must abort the process instead
