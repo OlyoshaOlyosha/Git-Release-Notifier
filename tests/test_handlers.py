@@ -52,7 +52,7 @@ async def test_cmd_start(fake_bot):
     msg = FakeMessage(uid=1, text="/start")
     await handlers.cmd_start(msg)
     assert msg.answer.await_count == 1
-    assert "Привет" in msg.answer.call_args[0][0]
+    assert "Hi!" in msg.answer.call_args[0][0]
 
 
 async def test_cmd_help(fake_bot):
@@ -66,7 +66,7 @@ async def test_cmd_check_empty(tmp_subs, fake_bot):
     _seed(tmp_subs, 7, [])
     msg = FakeMessage(uid=7, text="/check")
     await handlers.cmd_check(msg)
-    assert "нет отслеживаемых" in msg.answer.call_args[0][0]
+    assert "no tracked repositories" in msg.answer.call_args[0][0]
 
 
 async def test_cmd_check_with_repos(tmp_subs, fake_bot):
@@ -74,7 +74,7 @@ async def test_cmd_check_with_repos(tmp_subs, fake_bot):
     msg = FakeMessage(uid=7, text="/check")
     await handlers.cmd_check(msg)
     text = msg.answer.call_args[0][0]
-    assert "Ручная проверка" in text
+    assert "Manual check" in text
     assert "o/r" in text
 
 
@@ -82,7 +82,7 @@ async def test_cmd_export_empty(tmp_subs, fake_bot):
     _seed(tmp_subs, 7, [])
     msg = FakeMessage(uid=7, text="/export")
     await handlers.cmd_export(msg)
-    assert "нет отслеживаемых" in msg.answer.call_args[0][0]
+    assert "no tracked repositories" in msg.answer.call_args[0][0]
 
 
 async def test_cmd_export_lists(tmp_subs, fake_bot):
@@ -97,7 +97,7 @@ async def test_cmd_export_lists(tmp_subs, fake_bot):
 async def test_cmd_add_no_url(fake_bot):
     msg = FakeMessage(uid=5, text="/add")
     await handlers.cmd_add(msg)
-    assert "Отправьте ссылку" in msg.answer.call_args[0][0]
+    assert "Send a link" in msg.answer.call_args[0][0]
 
 
 async def test_cmd_add(mock_github, fake_bot, monkeypatch):
@@ -125,7 +125,7 @@ async def test_cmd_add_duplicate(mock_github, fake_bot, monkeypatch, tmp_subs):
     _seed(tmp_subs, 5, [_repo("psf/requests")])
     msg = FakeMessage(uid=5, text="/add https://github.com/psf/requests")
     await handlers.cmd_add(msg)
-    assert "уже отслеживаете" in msg.answer.call_args[0][0]
+    assert "already tracking" in msg.answer.call_args[0][0]
 
 
 # ---------------------------------------------------------------------------
@@ -185,7 +185,7 @@ async def test_show_my_repos_empty(tmp_subs, fake_bot):
     _seed(tmp_subs, 7, [])
     msg = FakeMessage(uid=7)
     await handlers.show_my_repos(msg)
-    assert "не отслеживаете" in msg.answer.call_args[0][0]
+    assert "not tracking any repositories" in msg.answer.call_args[0][0]
 
 
 async def test_show_my_repos_with(tmp_subs, fake_bot):
@@ -214,14 +214,14 @@ async def test_process_add_url(mock_github, fake_bot, monkeypatch):
     state = AsyncMock()
     await handlers.process_add_url(msg, state)
     state.clear.assert_awaited()
-    assert msg.answer.call_args[0][0] == "✅ Репозиторий успешно добавлен!"
+    assert msg.answer.call_args[0][0] == "✅ Repository added!"
 
 
 async def test_process_add_url_invalid(mock_github, fake_bot):
     msg = FakeMessage(uid=7, text="not a url", bot=fake_bot)
     state = AsyncMock()
     await handlers.process_add_url(msg, state)
-    assert "Неверный формат" in msg.answer.call_args[0][0]
+    assert "Invalid link format" in msg.answer.call_args[0][0]
 
 
 async def test_handle_repo_action_view(tmp_subs, fake_bot):
@@ -342,7 +342,7 @@ async def test_process_edit_url_invalid_url(tmp_subs, fake_bot, monkeypatch):
     state = AsyncMock()
     state.get_data = AsyncMock(return_value={"repo_index": 0})
     await handlers.process_edit_url(msg, state)
-    assert "Неверная ссылка" in msg.answer.call_args[0][0]
+    assert "Invalid link" in msg.answer.call_args[0][0]
 
 
 # ---------------------------------------------------------------------------

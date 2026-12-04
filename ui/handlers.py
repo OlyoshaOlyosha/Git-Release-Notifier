@@ -2,7 +2,6 @@
 
 Implements commands, main menu actions, inline repo management,
 and FSM dialogs for adding/editing repo URLs.
-All user-facing strings are in Russian.
 """
 
 from __future__ import annotations
@@ -30,6 +29,7 @@ from github.github_api import (
     fetch_release_by_tag,
     fetch_repo_info,
 )
+from ui.i18n import _, every_locale
 from ui.keyboards import (
     cancel_edit_keyboard,
     check_list_keyboard,
@@ -87,9 +87,9 @@ def _parse_owner_repo(url: str) -> tuple[str, str] | None:
 
 
 def _format_last_checked(iso_string: str) -> str:
-    """Convert ISO timestamp to readable string, or 'никогда' if empty."""
+    """Convert ISO timestamp to readable string, or 'never' if empty."""
     if not iso_string:
-        return "никогда"
+        return _("never")
     try:
         dt = datetime.strptime(iso_string, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
         return dt.strftime("%Y.%m.%d %H:%M")
@@ -105,15 +105,15 @@ async def _validate_and_add_repo(uid: int, url: str) -> str | None:
     """
     parsed = _parse_owner_repo(url)
     if not parsed:
-        return "Неверный формат ссылки. Используйте https://github.com/владелец/репозиторий"
+        return _("Invalid link format. Use https://github.com/owner/repository")
     owner, repo = parsed
     try:
         info = await fetch_repo_info(owner, repo)
     except Exception:
-        return "Не удалось получить информацию о репозитории. Проверьте ссылку или повторите позже."
+        return _("Could not fetch repository info. Check the link or try again later.")
     full_name = info.get("full_name")
     if not full_name:
-        return "Некорректный ответ API. Попробуйте ещё раз."
+        return _("Unexpected API response. Try again.")
 
     # Fetch latest release to set the initial last_release_id (network, before lock)
     try:
@@ -143,7 +143,7 @@ async def _validate_and_add_repo(uid: int, url: str) -> str | None:
 
     await atomic_update(_apply)
     if duplicate:
-        return "Вы уже отслеживаете этот репозиторий."
+        return _("You are already tracking this repository.")
     return None
 
 
@@ -156,7 +156,7 @@ async def _validate_and_add_repo(uid: int, url: str) -> str | None:
 async def cmd_start(message: Message) -> None:
     """Send a welcome message and the main menu."""
     await message.answer(
-        "Привет! Я бот для отслеживания релизов GitHub 🚀\nИспользуй меню ниже, чтобы управлять подписками.",
+        _("Hi! I track GitHub releases 🚀\nUse the menu below to manage your subscriptions."),
         reply_markup=main_menu_keyboard(),
     )
 
@@ -170,14 +170,14 @@ async def cmd_start(message: Message) -> None:
 async def cmd_help(message: Message) -> None:
     """Provide help information about the bot."""
     await message.answer(
-        "🤖 <b>GitHub Release Tracker</b> — бот для отслеживания релизов.\n\n"
-        "📋 <b>Мои репозитории</b> — просмотр отслеживаемых репозиториев.\n"
-        "➕ <b>Добавить репозиторий</b> — начать отслеживание по ссылке.\n"
-        "⚙️ <b>Настройки</b> — перевод релизов (автоперевод и язык).\n"
-        "/add &lt;ссылка&gt; — быстро добавить репозиторий по ссылке без диалога.\n"
-        "/check — ручная проверка обновлений.\n"
-        "/export — выгрузить список ваших репозиториев (ссылками).\n"
-        "/help — эта справка.",
+        _("🤖 <b>GitHub Release Tracker</b> — a bot that tracks releases.\n\n")
+        + _("📋 <b>My repositories</b> — view the tracked repositories.\n")
+        + _("➕ <b>Add repository</b> — start tracking by link.\n")
+        + _("⚙️ <b>Settings</b> — release translation (auto-translate and language), interface language.\n")
+        + _("/add &lt;url&gt; — quickly add a repository by link, no dialog.\n")
+        + _("/check — manual check for updates.\n")
+        + _("/export — export the list of your repositories (as links).\n")
+        + _("/help — this help."),
         parse_mode="HTML",
     )
 
@@ -192,7 +192,7 @@ async def cmd_check(message: Message) -> None:
     """Show user's repos with last check times and check buttons (page 0)."""
     repos = _user_repos(message.from_user.id)
     if not repos:
-        await message.answer("У вас нет отслеживаемых репозиториев. Добавьте через ➕.")
+        await message.answer(_("You have no tracked repositories. Add one via ➕."))
         return
 
     page = 0
@@ -201,7 +201,7 @@ async def cmd_check(message: Message) -> None:
     end_idx = start_idx + per_page
     page_repos = repos[start_idx:end_idx]
 
-    text_lines = ["<b>Ручная проверка:</b>"]
+    text_lines = [_("<b>Manual check:</b>")]
     for repo in page_repos:
         last_str = _format_last_checked(repo.get("last_checked", ""))
         text_lines.append(f"• {repo['name']} — {last_str}")
@@ -224,7 +224,7 @@ async def cmd_export(message: Message) -> None:
     """Send the user's tracked repos as a newline-separated list of URLs."""
     repos = _user_repos(message.from_user.id)
     if not repos:
-        await message.answer("У вас нет отслеживаемых репозиториев.")
+        await message.answer(_("You have no tracked repositories."))
         return
     text = "\n".join(repo["url"] for repo in repos)
     await message.answer(text)
@@ -240,14 +240,14 @@ async def cmd_add(message: Message) -> None:
     """Add a GitHub repo directly by URL without the FSM dialog."""
     parts = message.text.split(maxsplit=1)
     if len(parts) < 2:
-        await message.answer("Отправьте ссылку: /add https://github.com/владелец/репозиторий")
+        await message.answer(_("Send a link: /add https://github.com/owner/repository"))
         return
     url = parts[1].strip()
     error = await _validate_and_add_repo(message.from_user.id, url)
     if error:
         await message.answer(error)
     else:
-        await message.answer("✅ Репозиторий успешно добавлен!")
+        await message.answer(_("✅ Repository added!"))
 
 
 # ---------------------------------------------------------------------------
@@ -263,11 +263,11 @@ async def handle_check_single(callback: CallbackQuery) -> None:
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if index < 0 or index >= len(repos):
-        await callback.answer("Неверный индекс репозитория.", show_alert=True)
+        await callback.answer(_("Invalid repository index."), show_alert=True)
         return
     repo = repos[index]
     owner, repo_name = repo["name"].split("/", 1)
-    await callback.answer("Проверяю обновления…")
+    await callback.answer(_("Checking for updates…"))
     logger.info("User %d manually checking repository %s", uid, repo["name"])
     await callback.message.bot.send_chat_action(callback.message.chat.id, action="typing")
     try:
@@ -275,7 +275,7 @@ async def handle_check_single(callback: CallbackQuery) -> None:
         recent = await fetch_last_n_releases(owner, repo_name, 3)
     except Exception:
         await notify_admin(callback.message.bot, f"GitHub API fetch failed (manual check) for {repo['name']}")
-        await callback.message.edit_text("❌ Не удалось проверить релизы. Попробуйте позже.")
+        await callback.message.edit_text(_("❌ Could not check releases. Try again later."))
         return
 
     # Log whether a new release was found (before updating last_release_id)
@@ -318,25 +318,25 @@ async def handle_check_single(callback: CallbackQuery) -> None:
 # ---------------------------------------------------------------------------
 
 
-@router.message(F.text == "📋 Мои репозитории")
+@router.message(F.text.in_(every_locale("📋 My repositories")))
 async def show_my_repos(message: Message) -> None:
     """Display the list of tracked repositories with pagination."""
     repos = _user_repos(message.from_user.id)
     if not repos:
-        await message.answer("Вы пока не отслеживаете ни одного репозитория. Нажмите ➕ Добавить, чтобы начать.")
+        await message.answer(_("You are not tracking any repositories yet. Tap ➕ Add repository to start."))
         return
     await message.answer(
-        "Ваши отслеживаемые репозитории:",
+        _("Your tracked repositories:"),
         reply_markup=repo_list_keyboard(repos, page=0, per_page=REPOS_PER_PAGE),
     )
 
 
-@router.message(F.text == "➕ Добавить репозиторий")
+@router.message(F.text.in_(every_locale("➕ Add repository")))
 async def prompt_add_repo(message: Message, state: FSMContext) -> None:
     """Enter the FSM state to capture the new repo URL."""
     await state.set_state(AddRepoStates.waiting_for_add_url)
     await message.answer(
-        "Отправьте ссылку на GitHub-репозиторий (например https://github.com/psf/requests).",
+        _("Send a GitHub repository link (for example https://github.com/psf/requests)."),
         reply_markup=ReplyKeyboardRemove(),
     )
 
@@ -360,7 +360,7 @@ async def process_add_url(message: Message, state: FSMContext) -> None:
     full_name = f"{parsed[0]}/{parsed[1]}" if parsed else url
     logger.info("User %d added repository: %s", message.from_user.id, full_name)
     await state.clear()
-    await message.answer("✅ Репозиторий успешно добавлен!", reply_markup=main_menu_keyboard())
+    await message.answer(_("✅ Repository added!"), reply_markup=main_menu_keyboard())
 
 
 # ---------------------------------------------------------------------------
@@ -372,12 +372,12 @@ async def process_add_url(message: Message, state: FSMContext) -> None:
 async def handle_repo_action(callback: CallbackQuery, state: FSMContext) -> None:
     """Route repo inline actions (view, delete, edit)."""
     # Callback format: repo:<action>:<index>
-    _, action, index_str = callback.data.split(":", 2)
+    prefix, action, index_str = callback.data.split(":", 2)
     index = int(index_str)
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if index < 0 or index >= len(repos):
-        await callback.answer("Неверный индекс репозитория.", show_alert=True)
+        await callback.answer(_("Invalid repository index."), show_alert=True)
         return
 
     if action == "view":
@@ -387,7 +387,7 @@ async def handle_repo_action(callback: CallbackQuery, state: FSMContext) -> None
     elif action == "edit":
         await start_edit_url(callback, state, index)
     else:
-        await callback.answer("Неизвестное действие.", show_alert=True)
+        await callback.answer(_("Unknown action."), show_alert=True)
 
 
 @router.callback_query(F.data.startswith("toggle_prerelease:"))
@@ -398,7 +398,7 @@ async def handle_toggle_prerelease(callback: CallbackQuery) -> None:
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if index < 0 or index >= len(repos):
-        await callback.answer("Неверный индекс репозитория.", show_alert=True)
+        await callback.answer(_("Invalid repository index."), show_alert=True)
         return
     repo = repos[index]
     repo["notify_prerelease"] = not repo.get("notify_prerelease", False)
@@ -409,36 +409,36 @@ async def handle_toggle_prerelease(callback: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("release_body:"))
 async def handle_release_body(callback: CallbackQuery) -> None:
     """Fetch a single release by tag and show its body inline in the chat."""
-    _, index_str, rel_idx_str = callback.data.split(":", 2)
+    prefix, index_str, rel_idx_str = callback.data.split(":", 2)
     index = int(index_str)
     rel_idx = int(rel_idx_str)
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if index < 0 or index >= len(repos):
-        await callback.answer("Неверный индекс репозитория.", show_alert=True)
+        await callback.answer(_("Invalid repository index."), show_alert=True)
         return
     repo = repos[index]
     cached = repo.get("cached_releases", [])
     if rel_idx < 0 or rel_idx >= len(cached):
-        await callback.answer("Неверный индекс релиза.", show_alert=True)
+        await callback.answer(_("Invalid release index."), show_alert=True)
         return
     owner, repo_name = repo["name"].split("/", 1)
     tag = cached[rel_idx]["tag_name"]
-    await callback.answer("Загружаю релиз…")
+    await callback.answer(_("Loading release…"))
     try:
         release = await fetch_release_by_tag(owner, repo_name, tag)
     except Exception:
         await notify_admin(callback.message.bot, f"GitHub API fetch failed (release body) for {repo['name']} {tag}")
         release = None
     if release is None:
-        await callback.message.edit_text("❌ Не удалось загрузить релиз.")
+        await callback.message.edit_text(_("❌ Could not load the release."))
         return
     await _send_release_notification(
         callback.message.bot,
         uid,
         repo["name"],
         release,
-        header="📄 Релиз",
+        header=_("📄 Release"),
         repo_index=index,
         settings=get_user_settings(load_subscriptions(), uid),
     )
@@ -453,7 +453,7 @@ async def confirm_delete(callback: CallbackQuery) -> None:
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if index < 0 or index >= len(repos):
-        await callback.answer("Неверный репозиторий.", show_alert=True)
+        await callback.answer(_("Invalid repository."), show_alert=True)
         return
     deleted_name = repos[index]["name"]
 
@@ -464,8 +464,8 @@ async def confirm_delete(callback: CallbackQuery) -> None:
 
     await atomic_update(_apply)
     logger.info("User %d deleted repository: %s", uid, deleted_name)
-    await callback.message.edit_text(f"🗑 Репозиторий {deleted_name} удалён.")
-    await callback.answer(f"{deleted_name} удалён.")
+    await callback.message.edit_text(_("🗑 Repository {name} deleted.").format(name=deleted_name))
+    await callback.answer(_("{name} deleted.").format(name=deleted_name))
 
 
 @router.callback_query(F.data == "cancel_delete")
@@ -474,10 +474,10 @@ async def cancel_delete(callback: CallbackQuery) -> None:
     uid = callback.from_user.id
     repos = _user_repos(uid)
     await callback.message.edit_text(
-        "Ваши отслеживаемые репозитории:",
+        _("Your tracked repositories:"),
         reply_markup=repo_list_keyboard(repos, page=0, per_page=REPOS_PER_PAGE),
     )
-    await callback.answer("Удаление отменено.")
+    await callback.answer(_("Deletion cancelled."))
 
 
 @router.callback_query(F.data == "cancel_edit")
@@ -487,13 +487,13 @@ async def cancel_edit(callback: CallbackQuery, state: FSMContext) -> None:
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if not repos:
-        await callback.message.edit_text("Вы пока не отслеживаете ни одного репозитория.")
+        await callback.message.edit_text(_("You are not tracking any repositories yet."))
         return
     await callback.message.edit_text(
-        "Ваши отслеживаемые репозитории:",
+        _("Your tracked repositories:"),
         reply_markup=repo_list_keyboard(repos, page=0, per_page=REPOS_PER_PAGE),
     )
-    await callback.answer("Редактирование отменено.")
+    await callback.answer(_("Edit cancelled."))
 
 
 # ---------------------------------------------------------------------------
@@ -506,7 +506,7 @@ async def show_delete_confirmation(callback: CallbackQuery, index: int) -> None:
     repos = _user_repos(callback.from_user.id)
     name = repos[index]["name"]
     await callback.message.edit_text(
-        f"Вы уверены, что хотите удалить {name}?",
+        _("Are you sure you want to delete {name}?").format(name=name),
         reply_markup=confirmation_keyboard(index),
     )
     await callback.answer()
@@ -525,7 +525,7 @@ async def start_edit_url(callback: CallbackQuery, state: FSMContext, index: int)
     repos = _user_repos(callback.from_user.id)
     name = repos[index]["name"]
     await callback.message.edit_text(
-        f"Отправьте новую ссылку для <b>{name}</b>.\nТекущая ссылка: {repos[index]['url']}",
+        _("Send a new link for <b>{name}</b>.\nCurrent link: {url}").format(name=name, url=repos[index]["url"]),
         parse_mode="HTML",
         reply_markup=cancel_edit_keyboard(),
     )
@@ -539,14 +539,14 @@ async def process_edit_url(message: Message, state: FSMContext) -> None:
     data = await state.get_data()
     index = data.get("repo_index")
     if index is None:
-        await message.answer("Что-то пошло не так. Попробуйте заново.")
+        await message.answer(_("Something went wrong. Try again."))
         await state.clear()
         return
 
     url = message.text.strip()
     parsed = _parse_owner_repo(url)
     if not parsed:
-        await message.answer("Неверная ссылка. Попробуйте ещё раз.")
+        await message.answer(_("Invalid link. Try again."))
         return
     owner, repo_name = parsed
     try:
@@ -554,21 +554,21 @@ async def process_edit_url(message: Message, state: FSMContext) -> None:
         full_name = info.get("full_name")
     except Exception:
         await notify_admin(message.bot, f"GitHub API fetch failed (edit URL) for {url}")
-        await message.answer("Не удалось получить информацию о репозитории. Проверьте ссылку.")
+        await message.answer(_("Could not fetch repository info. Check the link."))
         return
     if not full_name:
-        await message.answer("Некорректный ответ API. Попробуйте ещё раз.")
+        await message.answer(_("Unexpected API response. Try again."))
         return
 
     repos = _user_repos(uid)
     if index >= len(repos):
-        await message.answer("Репозиторий, похоже, был удалён.")
+        await message.answer(_("The repository seems to have been deleted."))
         await state.clear()
         return
 
     # Ensure no duplicate (excluding the one being edited)
     if any(i != index and r["name"] == full_name for i, r in enumerate(repos)):
-        await message.answer("Вы уже отслеживаете этот репозиторий.")
+        await message.answer(_("You are already tracking this repository."))
         return
 
     old_name = repos[index]["name"]
@@ -595,7 +595,7 @@ async def process_edit_url(message: Message, state: FSMContext) -> None:
     await atomic_update(_apply)
     logger.info("User %d updated repository URL: %s -> %s", uid, old_name, full_name)
     await state.clear()
-    await message.answer("✅ Репозиторий успешно обновлён!", reply_markup=main_menu_keyboard())
+    await message.answer(_("✅ Repository updated!"), reply_markup=main_menu_keyboard())
 
 
 # ---------------------------------------------------------------------------
@@ -611,7 +611,7 @@ async def show_repo_detail(callback: CallbackQuery, index: int) -> None:
     """
     repos = _user_repos(callback.from_user.id)
     if index >= len(repos):
-        await callback.answer("Репозиторий не найден.", show_alert=True)
+        await callback.answer(_("Repository not found."), show_alert=True)
         return
     repo = repos[index]
     cached = repo.get("cached_releases", [])
@@ -619,12 +619,12 @@ async def show_repo_detail(callback: CallbackQuery, index: int) -> None:
     # If cache is missing (e.g., just added and checker hasn't run yet), fetch once
     if not cached:
         owner, repo_name = repo["name"].split("/", 1)
-        await callback.answer("Загружаю информацию…")
+        await callback.answer(_("Loading info…"))
         try:
             releases = await fetch_last_n_releases(owner, repo_name, 3)
         except Exception:
             await notify_admin(callback.message.bot, f"GitHub API fetch failed (repo detail) for {repo['name']}")
-            await callback.message.edit_text("❌ Не удалось загрузить релизы. Попробуйте позже.")
+            await callback.message.edit_text(_("❌ Could not load releases. Try again later."))
             return
         # Update the repo's cache immediately (mutate inside the lock)
         new_cached = [
@@ -651,7 +651,7 @@ async def show_repo_detail(callback: CallbackQuery, index: int) -> None:
     # Build Rich HTML for the detail view.
     paragraphs = [f"<b>{repo['name']}</b><br>{repo['url']}"]
     if releases:
-        rel_lines = ["<b>Последние релизы:</b>"]
+        rel_lines = [_("<b>Latest releases:</b>")]
         for rel in releases:
             date_str = ""
             if rel.get("published_at"):
@@ -668,10 +668,10 @@ async def show_repo_detail(callback: CallbackQuery, index: int) -> None:
             rel_lines.append(line)
         paragraphs.append("<br>".join(rel_lines))
     else:
-        paragraphs.append("Релизы не найдены.")
+        paragraphs.append(_("No releases found."))
 
     last_line = _format_last_checked(repo.get("last_checked", ""))
-    paragraphs.append(f"<i>Последняя проверка: {last_line}</i>")
+    paragraphs.append(_("<i>Last check: {when}</i>").format(when=last_line))
     rich_html = "<br><br>".join(paragraphs)
 
     await callback.message.edit_text(
@@ -687,10 +687,10 @@ async def back_to_repo_list(callback: CallbackQuery) -> None:
     uid = callback.from_user.id
     repos = _user_repos(uid)
     if not repos:
-        await callback.message.edit_text("Вы пока не отслеживаете ни одного репозитория.")
+        await callback.message.edit_text(_("You are not tracking any repositories yet."))
         return
     await callback.message.edit_text(
-        "Ваши отслеживаемые репозитории:",
+        _("Your tracked repositories:"),
         reply_markup=repo_list_keyboard(repos, page=0, per_page=REPOS_PER_PAGE),
     )
     await callback.answer()
@@ -710,7 +710,7 @@ async def repo_page_prev(callback: CallbackQuery) -> None:
     repos = _user_repos(uid)
     new_page = max(0, page - 1)
     await callback.message.edit_text(
-        "Ваши отслеживаемые репозитории:",
+        _("Your tracked repositories:"),
         reply_markup=repo_list_keyboard(repos, page=new_page, per_page=REPOS_PER_PAGE),
     )
     await callback.answer()
@@ -726,7 +726,7 @@ async def repo_page_next(callback: CallbackQuery) -> None:
     total_pages = (len(repos) + REPOS_PER_PAGE - 1) // REPOS_PER_PAGE
     new_page = min(total_pages - 1, page + 1)
     await callback.message.edit_text(
-        "Ваши отслеживаемые репозитории:",
+        _("Your tracked repositories:"),
         reply_markup=repo_list_keyboard(repos, page=new_page, per_page=REPOS_PER_PAGE),
     )
     await callback.answer()
@@ -746,7 +746,7 @@ async def check_page_prev(callback: CallbackQuery) -> None:
     end_idx = start_idx + per_page
     page_repos = repos[start_idx:end_idx]
 
-    text_lines = ["<b>Ручная проверка:</b>"]
+    text_lines = [_("<b>Manual check:</b>")]
     for repo in page_repos:
         last_str = _format_last_checked(repo.get("last_checked", ""))
         text_lines.append(f"• {repo['name']} — {last_str}")
@@ -775,7 +775,7 @@ async def check_page_next(callback: CallbackQuery) -> None:
     end_idx = start_idx + per_page
     page_repos = repos[start_idx:end_idx]
 
-    text_lines = ["<b>Ручная проверка:</b>"]
+    text_lines = [_("<b>Manual check:</b>")]
     for repo in page_repos:
         last_str = _format_last_checked(repo.get("last_checked", ""))
         text_lines.append(f"• {repo['name']} — {last_str}")

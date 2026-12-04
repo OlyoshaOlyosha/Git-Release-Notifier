@@ -32,7 +32,7 @@ def _button_texts(markup) -> list[str]:
 def test_main_menu_keyboard():
     kb = main_menu_keyboard()
     texts = [btn.text for row in kb.keyboard for btn in row]
-    assert texts == ["📋 Мои репозитории", "➕ Добавить репозиторий", "⚙️ Настройки"]
+    assert texts == ["📋 My repositories", "➕ Add repository", "⚙️ Settings"]
 
 
 def test_repo_list_keyboard_buttons_and_callbacks():
@@ -64,8 +64,8 @@ def test_confirmation_keyboard():
     kb = confirmation_keyboard(3)
     texts = _button_texts(kb)
     datas = _callback_datas(kb)
-    assert texts[0] == "✅ Да, удалить"
-    assert texts[1] == "❌ Отмена"
+    assert texts[0] == "✅ Yes, delete"
+    assert texts[1] == "❌ Cancel"
     assert datas[0] == "confirm_delete:3"
     assert datas[1] == "cancel_delete"
 
@@ -75,10 +75,10 @@ def test_repo_detail_keyboard_prerelease_off():
     kb = repo_detail_keyboard(2, notify_prerelease=False, releases=releases)
     texts = _button_texts(kb)
     datas = _callback_datas(kb)
-    assert "✏️ Изменить" in texts and "repo:edit:2" in datas
-    assert "🗑 Удалить" in texts and "repo:delete:2" in datas
+    assert "✏️ Edit" in texts and "repo:edit:2" in datas
+    assert "🗑 Delete" in texts and "repo:delete:2" in datas
     assert "📄 v1.0" in texts and "release_body:2:0" in datas
-    assert "🔔 Пре-релизы: ВЫКЛ" in texts
+    assert "🔔 Pre-releases: OFF" in texts
     assert "toggle_prerelease:2" in datas
     assert "repo_list_back" in datas
 
@@ -86,7 +86,7 @@ def test_repo_detail_keyboard_prerelease_off():
 def test_repo_detail_keyboard_prerelease_on():
     kb = repo_detail_keyboard(0, notify_prerelease=True, releases=[])
     texts = _button_texts(kb)
-    assert "🔔 Пре-релизы: ВКЛ" in texts
+    assert "🔔 Pre-releases: ON" in texts
 
 
 def test_cancel_edit_keyboard():

@@ -20,6 +20,7 @@ from core import config
 from github import checker
 from github.checker import background_checker, run_check_cycle
 from ui.handlers import router
+from ui.i18n import UserI18nMiddleware, i18n
 from ui.settings import router as settings_router
 
 logger = logging.getLogger(__name__)
@@ -95,6 +96,8 @@ async def main() -> None:
     dp = Dispatcher()
     dp.include_router(router)
     dp.include_router(settings_router)
+    # Per-update interface language: outer middleware is inherited by the child routers.
+    UserI18nMiddleware(i18n).setup(dp)
 
     # One‑shot mode: apply commands queued while offline, run a single check and exit
     if "--once" in sys.argv:

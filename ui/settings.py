@@ -2,8 +2,7 @@
 
 Owns the per-user translation settings (auto-translate on/off, target
 language) and the inline button under release messages that switches a
-release between the original and its translation. All user-facing strings
-are in Russian.
+release between the original and its translation.
 """
 
 from __future__ import annotations
@@ -17,7 +16,8 @@ from aiogram.types import CallbackQuery, InputRichMessage, Message
 
 from core.models import atomic_update, get_user_settings, load_subscriptions, set_user_settings
 from github.checker import RELEASE_CACHE, build_release_html
-from ui.keyboards import release_translate_keyboard, settings_keyboard, settings_text
+from ui.i18n import _, available_ui_languages, every_locale, i18n
+from ui.keyboards import main_menu_keyboard, release_translate_keyboard, settings_keyboard, settings_text
 from ui.lang_codes import codes_overview, normalize_lang
 
 router = Router()
@@ -39,7 +39,7 @@ async def _show_settings(message: Message, settings: dict) -> None:
     )
 
 
-@router.message(F.text == "⚙️ Настройки")
+@router.message(F.text.in_(every_locale("⚙️ Settings")))
 async def open_settings(message: Message) -> None:
     """Open the settings menu from the main keyboard."""
     uid = message.from_user.id
@@ -55,7 +55,7 @@ async def open_settings(message: Message) -> None:
 async def close_settings(callback: CallbackQuery) -> None:
     """Delete the settings message, returning the user to the main-menu keyboard."""
     await callback.message.delete()
-    await callback.answer("Настройки закрыты.")
+    await callback.answer(_("Settings closed."))
 
 
 @router.callback_query(F.data == "settings:autotrans")
@@ -72,7 +72,9 @@ async def toggle_autotrans(callback: CallbackQuery) -> None:
     await atomic_update(_apply)
     logger.info("User %d set auto_translate=%s", uid, updated["settings"]["auto_translate"])
     await _show_settings(callback.message, updated["settings"])
-    await callback.answer("Автоперевод включён." if updated["settings"]["auto_translate"] else "Автоперевод выключен.")
+    await callback.answer(
+        _("Auto-translate enabled.") if updated["settings"]["auto_translate"] else _("Auto-translate disabled.")
+    )
 
 
 @router.callback_query(F.data.startswith("settings:lang:"))
@@ -88,7 +90,30 @@ async def set_language(callback: CallbackQuery) -> None:
     logger.info("User %d set translate_lang=%s", uid, lang)
     settings = get_user_settings(load_subscriptions(), uid)
     await _show_settings(callback.message, settings)
-    await callback.answer(f"Язык перевода: {lang}")
+    await callback.answer(_("Translation language: {lang}").format(lang=lang))
+
+
+@router.callback_query(F.data.startswith("settings:ui:"))
+async def set_ui_language(callback: CallbackQuery) -> None:
+    """Switch the interface language and re-render the settings menu in it."""
+    uid = callback.from_user.id
+    lang = callback.data.rsplit(":", 1)[1]
+    if lang not in available_ui_languages():
+        await callback.answer()
+        return
+
+    def _apply(subs: dict) -> None:
+        set_user_settings(subs, uid, ui_lang=lang)
+
+    await atomic_update(_apply)
+    logger.info("User %d set ui_lang=%s", uid, lang)
+    settings = get_user_settings(load_subscriptions(), uid)
+    # The middleware set the old locale for this update; switch it for the replies.
+    with i18n.use_locale(lang):
+        await _show_settings(callback.message, settings)
+        await callback.answer(_("Interface language changed."))
+        # The reply keyboard keeps its labels until re-sent.
+        await callback.message.answer(_("Main menu"), reply_markup=main_menu_keyboard())
 
 
 @router.callback_query(F.data == "settings:langcustom")
@@ -96,7 +121,7 @@ async def prompt_custom_language(callback: CallbackQuery, state: FSMContext) -> 
     """Ask the user to type a language code, sending the full list of codes."""
     await state.set_state(SettingsStates.waiting_for_lang)
     await callback.message.edit_text(
-        "Отправьте код языка перевода. Поддерживаемые коды:\n\n" + codes_overview(),
+        _("Send the translation language code. Supported codes:\n\n") + codes_overview(i18n.current_locale),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -109,7 +134,9 @@ async def process_custom_language(message: Message, state: FSMContext) -> None:
     canonical = normalize_lang(message.text or "")
     if not canonical:
         await message.answer(
-            "Неверный код языка. Используйте один из кодов из списка выше (например <code>ru</code>, <code>en</code>).",
+            _(
+                "Invalid language code. Use one of the codes from the list above (for example <code>ru</code>, <code>en</code>)."
+            ),
             parse_mode="HTML",
         )
         return
@@ -141,20 +168,20 @@ async def toggle_release_translation(callback: CallbackQuery) -> None:
     currently displayed (1 = translated). The release is taken from
     RELEASE_CACHE; GitHub is never re-fetched here.
     """
-    _, rid_str, cur_str = callback.data.split(":")
+    prefix, rid_str, cur_str = callback.data.split(":")
     rid = int(rid_str)
     currently_translated = cur_str == "1"
     entry = RELEASE_CACHE.get(rid)
     if not entry:
         await callback.answer(
-            "Этот релиз уже не в памяти бота. Откройте его заново из списка репозитория.",
+            _("This release is no longer in the bot memory. Open it again from the repository list."),
             show_alert=True,
         )
         return
     uid = callback.from_user.id
     settings = get_user_settings(load_subscriptions(), uid)
     new_state = not currently_translated
-    await callback.answer("Перевожу…" if new_state else "Возвращаю оригинал…")
+    await callback.answer(_("Translating…") if new_state else _("Restoring the original…"))
     html_out = await build_release_html(
         entry["release"],
         entry["repo_name"],

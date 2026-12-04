@@ -36,7 +36,7 @@ async def test_open_settings_defaults(tmp_subs):
     msg.answer = AsyncMock()
     await settings_mod.open_settings(msg)
     text = msg.answer.await_args.args[0]
-    assert "выключен" in text
+    assert "Auto-translate: off" in text
     markup = msg.answer.await_args.kwargs["reply_markup"]
     datas = [b.callback_data for row in markup.inline_keyboard for b in row]
     assert "settings:autotrans" in datas
@@ -48,7 +48,7 @@ async def test_toggle_autotrans(tmp_subs):
     cb.message = _MsgWithEdit()
     await settings_mod.toggle_autotrans(cb)
     assert get_user_settings(load_subscriptions(), 7)["auto_translate"] is True
-    assert "включён" in cb.message.edit_text.await_args.args[0]
+    assert "Auto-translate: on" in cb.message.edit_text.await_args.args[0]
 
 
 async def test_set_language_preset(tmp_subs):
@@ -76,7 +76,7 @@ async def test_custom_language_invalid(tmp_subs):
     state = SimpleNamespace(set_state=AsyncMock(), clear=AsyncMock())
     await settings_mod.process_custom_language(msg, state)
     assert get_user_settings(load_subscriptions(), 7)["translate_lang"] == "ru"
-    assert "Неверный" in msg.answer.await_args.args[0]
+    assert "Invalid language code" in msg.answer.await_args.args[0]
     state.clear.assert_not_awaited()
 
 
@@ -125,6 +125,41 @@ async def test_reltr_unknown_release(tmp_subs):
     cb.message = _MsgWithEdit()
     await settings_mod.toggle_release_translation(cb)
     cb.answer.assert_awaited_once_with(
-        "Этот релиз уже не в памяти бота. Откройте его заново из списка репозитория.",
+        "This release is no longer in the bot memory. Open it again from the repository list.",
         show_alert=True,
     )
+
+
+# ---------------------------------------------------------------------------
+# Interface language
+# ---------------------------------------------------------------------------
+
+
+def _callback_datas(markup):
+    return [b.callback_data for row in markup.inline_keyboard for b in row]
+
+
+def test_settings_keyboard_lists_interface_languages():
+    datas = _callback_datas(settings_mod.settings_keyboard({"ui_lang": "ru"}))
+    assert "settings:ui:en" in datas and "settings:ui:ru" in datas
+    assert "Interface language: Русский" in settings_mod.settings_text({"ui_lang": "ru"})
+
+
+async def test_set_ui_language_switches_interface(tmp_subs):
+    _seed(tmp_subs, 7)
+    cb = FakeCallback("settings:ui:ru", uid=7)
+    await settings_mod.set_ui_language(cb)
+    assert get_user_settings(load_subscriptions(), 7)["ui_lang"] == "ru"
+    # The settings menu is re-rendered in the new language right away.
+    assert "⚙️ Настройки" in cb.message.edit_text.await_args.args[0]
+    # The reply keyboard only changes its labels when re-sent.
+    markup = cb.message.answer.await_args.kwargs["reply_markup"]
+    assert [b.text for row in markup.keyboard for b in row][0] == "📋 Мои репозитории"
+
+
+async def test_set_ui_language_rejects_unknown_code(tmp_subs):
+    _seed(tmp_subs, 7)
+    cb = FakeCallback("settings:ui:de", uid=7)
+    await settings_mod.set_ui_language(cb)
+    assert get_user_settings(load_subscriptions(), 7)["ui_lang"] == "en"
+    cb.message.edit_text.assert_not_awaited()

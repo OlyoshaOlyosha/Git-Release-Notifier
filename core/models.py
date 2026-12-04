@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Callable, TypedDict
 
-from core.config import SUBSCRIPTIONS_FILE, TARGET_LANG
+from core.config import DEFAULT_UI_LANG, SUBSCRIPTIONS_FILE, TARGET_LANG
 
 # Serializes all read-modify-write mutations of subscriptions.json so that
 # interleaved writes (background checker vs. user commands) cannot clobber
@@ -64,11 +64,13 @@ class UserSettings(TypedDict):
 
     auto_translate: bool  # translate release notifications automatically; default False
     translate_lang: str  # target language code; default comes from TARGET_LANG env
+    ui_lang: str  # interface language (locales/<code>); default DEFAULT_UI_LANG
 
 
 DEFAULT_USER_SETTINGS: UserSettings = {
     "auto_translate": False,
     "translate_lang": TARGET_LANG or "ru",
+    "ui_lang": DEFAULT_UI_LANG,
 }
 
 

@@ -1,0 +1,386 @@
+# Russian translations for Git-Release-Notifier.
+# Copyright (C) 2026 Git-Release-Notifier contributors
+# This file is distributed under the same license as the
+# Git-Release-Notifier project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version:  Git-Release-Notifier\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-04 23:01+0300\n"
+"PO-Revision-Date: 2026-12-04 23:00+0300\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ru\n"
+"Language-Team: Russian\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: github/checker.py:366
+msgid "🚀 New release"
+msgstr "🚀 Новый релиз"
+
+#: ui/handlers.py:92
+msgid "never"
+msgstr "никогда"
+
+#: ui/handlers.py:108
+msgid "Invalid link format. Use https://github.com/owner/repository"
+msgstr "Неверный формат ссылки. Используйте https://github.com/владелец/репозиторий"
+
+#: ui/handlers.py:113
+msgid "Could not fetch repository info. Check the link or try again later."
+msgstr "Не удалось получить информацию о репозитории. Проверьте ссылку или повторите позже."
+
+#: ui/handlers.py:116 ui/handlers.py:560
+msgid "Unexpected API response. Try again."
+msgstr "Некорректный ответ API. Попробуйте ещё раз."
+
+#: ui/handlers.py:146 ui/handlers.py:571
+msgid "You are already tracking this repository."
+msgstr "Вы уже отслеживаете этот репозиторий."
+
+#: ui/handlers.py:159
+msgid ""
+"Hi! I track GitHub releases 🚀\n"
+"Use the menu below to manage your subscriptions."
+msgstr ""
+"Привет! Я бот для отслеживания релизов GitHub 🚀\n"
+"Используй меню ниже, чтобы управлять подписками."
+
+#: ui/handlers.py:173
+msgid ""
+"🤖 <b>GitHub Release Tracker</b> — a bot that tracks releases.\n"
+"\n"
+msgstr ""
+"🤖 <b>GitHub Release Tracker</b> — бот для отслеживания релизов.\n"
+"\n"
+
+#: ui/handlers.py:174
+msgid "📋 <b>My repositories</b> — view the tracked repositories.\n"
+msgstr "📋 <b>Мои репозитории</b> — просмотр отслеживаемых репозиториев.\n"
+
+#: ui/handlers.py:175
+msgid "➕ <b>Add repository</b> — start tracking by link.\n"
+msgstr "➕ <b>Добавить репозиторий</b> — начать отслеживание по ссылке.\n"
+
+#: ui/handlers.py:176
+msgid "⚙️ <b>Settings</b> — release translation (auto-translate and language), interface language.\n"
+msgstr "⚙️ <b>Настройки</b> — перевод релизов (автоперевод и язык), язык интерфейса.\n"
+
+#: ui/handlers.py:177
+msgid "/add &lt;url&gt; — quickly add a repository by link, no dialog.\n"
+msgstr "/add &lt;ссылка&gt; — быстро добавить репозиторий по ссылке без диалога.\n"
+
+#: ui/handlers.py:178
+msgid "/check — manual check for updates.\n"
+msgstr "/check — ручная проверка обновлений.\n"
+
+#: ui/handlers.py:179
+msgid "/export — export the list of your repositories (as links).\n"
+msgstr "/export — выгрузить список ваших репозиториев (ссылками).\n"
+
+#: ui/handlers.py:180
+msgid "/help — this help."
+msgstr "/help — эта справка."
+
+#: ui/handlers.py:195
+msgid "You have no tracked repositories. Add one via ➕."
+msgstr "У вас нет отслеживаемых репозиториев. Добавьте через ➕."
+
+#: ui/handlers.py:204 ui/handlers.py:749 ui/handlers.py:778
+msgid "<b>Manual check:</b>"
+msgstr "<b>Ручная проверка:</b>"
+
+#: ui/handlers.py:227
+msgid "You have no tracked repositories."
+msgstr "У вас нет отслеживаемых репозиториев."
+
+#: ui/handlers.py:243
+msgid "Send a link: /add https://github.com/owner/repository"
+msgstr "Отправьте ссылку: /add https://github.com/владелец/репозиторий"
+
+#: ui/handlers.py:250 ui/handlers.py:363
+msgid "✅ Repository added!"
+msgstr "✅ Репозиторий успешно добавлен!"
+
+#: ui/handlers.py:266 ui/handlers.py:380 ui/handlers.py:401 ui/handlers.py:418
+msgid "Invalid repository index."
+msgstr "Неверный индекс репозитория."
+
+#: ui/handlers.py:270
+msgid "Checking for updates…"
+msgstr "Проверяю обновления…"
+
+#: ui/handlers.py:278
+msgid "❌ Could not check releases. Try again later."
+msgstr "❌ Не удалось проверить релизы. Попробуйте позже."
+
+#: ui/handlers.py:326
+msgid "You are not tracking any repositories yet. Tap ➕ Add repository to start."
+msgstr "Вы пока не отслеживаете ни одного репозитория. Нажмите ➕ Добавить, чтобы начать."
+
+#: ui/handlers.py:329 ui/handlers.py:477 ui/handlers.py:493 ui/handlers.py:693 ui/handlers.py:713 ui/handlers.py:729
+msgid "Your tracked repositories:"
+msgstr "Ваши отслеживаемые репозитории:"
+
+#: ui/handlers.py:339
+msgid "Send a GitHub repository link (for example https://github.com/psf/requests)."
+msgstr "Отправьте ссылку на GitHub-репозиторий (например https://github.com/psf/requests)."
+
+#: ui/handlers.py:390
+msgid "Unknown action."
+msgstr "Неизвестное действие."
+
+#: ui/handlers.py:423
+msgid "Invalid release index."
+msgstr "Неверный индекс релиза."
+
+#: ui/handlers.py:427
+msgid "Loading release…"
+msgstr "Загружаю релиз…"
+
+#: ui/handlers.py:434
+msgid "❌ Could not load the release."
+msgstr "❌ Не удалось загрузить релиз."
+
+#: ui/handlers.py:441
+msgid "📄 Release"
+msgstr "📄 Релиз"
+
+#: ui/handlers.py:456
+msgid "Invalid repository."
+msgstr "Неверный репозиторий."
+
+#: ui/handlers.py:467
+#, python-brace-format
+msgid "🗑 Repository {name} deleted."
+msgstr "🗑 Репозиторий {name} удалён."
+
+#: ui/handlers.py:468
+#, python-brace-format
+msgid "{name} deleted."
+msgstr "{name} удалён."
+
+#: ui/handlers.py:480
+msgid "Deletion cancelled."
+msgstr "Удаление отменено."
+
+#: ui/handlers.py:490 ui/handlers.py:690
+msgid "You are not tracking any repositories yet."
+msgstr "Вы пока не отслеживаете ни одного репозитория."
+
+#: ui/handlers.py:496
+msgid "Edit cancelled."
+msgstr "Редактирование отменено."
+
+#: ui/handlers.py:509
+#, python-brace-format
+msgid "Are you sure you want to delete {name}?"
+msgstr "Вы уверены, что хотите удалить {name}?"
+
+#: ui/handlers.py:528
+#, python-brace-format
+msgid ""
+"Send a new link for <b>{name}</b>.\n"
+"Current link: {url}"
+msgstr ""
+"Отправьте новую ссылку для <b>{name}</b>.\n"
+"Текущая ссылка: {url}"
+
+#: ui/handlers.py:542
+msgid "Something went wrong. Try again."
+msgstr "Что-то пошло не так. Попробуйте заново."
+
+#: ui/handlers.py:549
+msgid "Invalid link. Try again."
+msgstr "Неверная ссылка. Попробуйте ещё раз."
+
+#: ui/handlers.py:557
+msgid "Could not fetch repository info. Check the link."
+msgstr "Не удалось получить информацию о репозитории. Проверьте ссылку."
+
+#: ui/handlers.py:565
+msgid "The repository seems to have been deleted."
+msgstr "Репозиторий, похоже, был удалён."
+
+#: ui/handlers.py:598
+msgid "✅ Repository updated!"
+msgstr "✅ Репозиторий успешно обновлён!"
+
+#: ui/handlers.py:614
+msgid "Repository not found."
+msgstr "Репозиторий не найден."
+
+#: ui/handlers.py:622
+msgid "Loading info…"
+msgstr "Загружаю информацию…"
+
+#: ui/handlers.py:627
+msgid "❌ Could not load releases. Try again later."
+msgstr "❌ Не удалось загрузить релизы. Попробуйте позже."
+
+#: ui/handlers.py:654
+msgid "<b>Latest releases:</b>"
+msgstr "<b>Последние релизы:</b>"
+
+#: ui/handlers.py:671
+msgid "No releases found."
+msgstr "Релизы не найдены."
+
+#: ui/handlers.py:674
+#, python-brace-format
+msgid "<i>Last check: {when}</i>"
+msgstr "<i>Последняя проверка: {when}</i>"
+
+#: ui/keyboards.py:18
+msgid "📋 My repositories"
+msgstr "📋 Мои репозитории"
+
+#: ui/keyboards.py:19
+msgid "➕ Add repository"
+msgstr "➕ Добавить репозиторий"
+
+#: ui/keyboards.py:20 ui/keyboards.py:98
+msgid "⚙️ Settings"
+msgstr "⚙️ Настройки"
+
+#: ui/keyboards.py:34
+msgid "🌐 Show original"
+msgstr "🌐 Показать оригинал"
+
+#: ui/keyboards.py:34
+msgid "🌐 Translate"
+msgstr "🌐 Перевести"
+
+#: ui/keyboards.py:39
+msgid "⬅️ Back to repository"
+msgstr "⬅️ К репозиторию"
+
+#: ui/keyboards.py:60
+msgid "🌐 Auto-translate: ON"
+msgstr "🌐 Автоперевод: ВКЛ"
+
+#: ui/keyboards.py:60
+msgid "🌐 Auto-translate: OFF"
+msgstr "🌐 Автоперевод: ВЫКЛ"
+
+#: ui/keyboards.py:71
+msgid "Other language…"
+msgstr "Другой язык…"
+
+#: ui/keyboards.py:72
+msgid "⬅️ Menu"
+msgstr "⬅️ Меню"
+
+#: ui/keyboards.py:93
+msgid "on — releases arrive already translated"
+msgstr "включён — релизы приходят сразу переведёнными"
+
+#: ui/keyboards.py:95
+msgid "off — each release has a “🌐 Translate” button"
+msgstr "выключен — под каждым релизом есть кнопка «🌐 Перевести»"
+
+#: ui/keyboards.py:101
+msgid "Release translation"
+msgstr "Перевод релизов"
+
+#: ui/keyboards.py:103
+#, python-brace-format
+msgid "Auto-translate: {mode}"
+msgstr "Автоперевод: {mode}"
+
+#: ui/keyboards.py:105
+#, python-brace-format
+msgid "Translation language: <b>{lang}</b>"
+msgstr "Язык перевода: <b>{lang}</b>"
+
+#: ui/keyboards.py:107
+#, python-brace-format
+msgid "Interface language: {name}"
+msgstr "Язык интерфейса: {name}"
+
+#: ui/keyboards.py:149
+msgid "✅ Yes, delete"
+msgstr "✅ Да, удалить"
+
+#: ui/keyboards.py:150
+msgid "❌ Cancel"
+msgstr "❌ Отмена"
+
+#: ui/keyboards.py:165
+msgid "✏️ Edit"
+msgstr "✏️ Изменить"
+
+#: ui/keyboards.py:166
+msgid "🗑 Delete"
+msgstr "🗑 Удалить"
+
+#: ui/keyboards.py:177
+msgid "🔔 Pre-releases: ON"
+msgstr "🔔 Пре-релизы: ВКЛ"
+
+#: ui/keyboards.py:177
+msgid "🔔 Pre-releases: OFF"
+msgstr "🔔 Пре-релизы: ВЫКЛ"
+
+#: ui/keyboards.py:182
+msgid "⬅️ Back"
+msgstr "⬅️ Назад"
+
+#: ui/keyboards.py:190
+msgid "⬅️ Cancel"
+msgstr "⬅️ Отмена"
+
+#: ui/settings.py:58
+msgid "Settings closed."
+msgstr "Настройки закрыты."
+
+#: ui/settings.py:75
+msgid "Auto-translate enabled."
+msgstr "Автоперевод включён."
+
+#: ui/settings.py:75
+msgid "Auto-translate disabled."
+msgstr "Автоперевод выключен."
+
+#: ui/settings.py:91
+#, python-brace-format
+msgid "Translation language: {lang}"
+msgstr "Язык перевода: {lang}"
+
+#: ui/settings.py:112
+msgid "Interface language changed."
+msgstr "Язык интерфейса изменён."
+
+#: ui/settings.py:114
+msgid "Main menu"
+msgstr "Главное меню"
+
+#: ui/settings.py:122
+msgid ""
+"Send the translation language code. Supported codes:\n"
+"\n"
+msgstr ""
+"Отправьте код языка перевода. Поддерживаемые коды:\n"
+"\n"
+
+#: ui/settings.py:136
+msgid "Invalid language code. Use one of the codes from the list above (for example <code>ru</code>, <code>en</code>)."
+msgstr "Неверный код языка. Используйте один из кодов из списка выше (например <code>ru</code>, <code>en</code>)."
+
+#: ui/settings.py:175
+msgid "This release is no longer in the bot memory. Open it again from the repository list."
+msgstr "Этот релиз уже не в памяти бота. Откройте его заново из списка репозитория."
+
+#: ui/settings.py:182
+msgid "Translating…"
+msgstr "Перевожу…"
+
+#: ui/settings.py:182
+msgid "Restoring the original…"
+msgstr "Возвращаю оригинал…"
+

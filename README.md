@@ -5,14 +5,15 @@
 Telegram bot that tracks new GitHub releases.  
 It automatically checks the repositories you add and sends a notification for every new release.
 
-The bot's interface is in Russian.
+The interface is available in **English** (default) and **Russian**; each user switches it in the bot's settings.
 
 ## Features
 
 - Add public GitHub repositories by URL
 - View the last three releases of each repository
 - Automatic hourly check (configurable) with instant notifications about new releases
-- Automatic release translation: a "🌐 Перевести" (Translate) button under every release, plus optional auto-translate in settings
+- Automatic release translation: a "🌐 Translate" button under every release, plus optional auto-translate in settings
+- Interface in English or Russian, switched per user in the settings menu
 - Manual check of your repositories with `/check`
 - Convenient list management: edit the URL, delete, pagination
 - Subscriptions stored persistently in a JSON file
@@ -22,7 +23,7 @@ The bot's interface is in Russian.
 ## Prerequisites
 
 - **Python 3.11** or newer
-- Installed packages: `aiogram`, `aiohttp`, `python-dotenv`, `tg-rich-converter` (see `requirements.txt`)
+- Installed packages: `aiogram`, `aiohttp`, `Babel`, `python-dotenv`, `tg-rich-converter` (see `requirements.txt`)
 - **Telegram Bot Token**, obtained from [@BotFather](https://t.me/BotFather)
 
 ## Quick start
@@ -72,12 +73,18 @@ All settings live in `core/config.py`. The main ones:
 
 ### Release translation
 
-Every release has a **🌐 Перевести** (Translate) button underneath — the
-translation loads on press, and the same button turns into **🌐 Показать
-оригинал** (Show original). In the **⚙️ Настройки** (Settings) menu you can
-enable auto-translate (releases arrive already translated) and pick a language:
-presets ru/en/de/es/fr or any custom code (for example `de-AT`). Settings are
-stored per user.
+Every release has a **🌐 Translate** button underneath — the translation
+loads on press, and the same button turns into **🌐 Show original**. In the
+**⚙️ Settings** menu you can enable auto-translate (releases arrive already
+translated) and pick a language: presets ru/en/de/es/fr or any custom code (for
+example `de-AT`). Settings are stored per user.
+
+### Interface language
+
+The interface is English by default. In the **⚙️ Settings** menu the last row
+switches it per user; the setting is saved and applies to menus, buttons,
+messages and release notifications from the next message on. The names of the
+languages you can translate releases into are shown in your interface language.
 
 > To change the values, edit the constants in `core/config.py`.  
 > Overriding them through environment variables (other than the tokens) is not supported.
@@ -96,13 +103,14 @@ Once started, the bot waits for commands and button presses in Telegram.
 
 ### Main menu (persistent keyboard)
 
-- **📋 Мои репозитории** (My repositories) – shows the list of tracked repositories with pagination.
-- **➕ Добавить репозиторий** (Add repository) – starts the add-repository dialog.
+- **📋 My repositories** – shows the list of tracked repositories with pagination.
+- **➕ Add repository** – starts the add-repository dialog.
+- **⚙️ Settings** – release translation and interface language.
 
 ### Managing repositories
 
 **Adding**  
-Press "Add repository" and send the full URL of a public GitHub repository, for example:  
+Press "➕ Add repository" and send the full URL of a public GitHub repository, for example:  
 `https://github.com/psf/requests`
 
 The bot verifies that the repository exists, records its latest known release and adds it to your list. If `GITHUB_TOKEN` is set, you can also add private repositories the token has access to.
@@ -114,9 +122,9 @@ Tap a repository name in the list. A detailed view opens with:
 - the date of the last check.
 
 Buttons in the detailed view:
-- **✏️ Изменить** (Edit) – change the repository URL (validated again).
-- **🗑 Удалить** (Delete) – remove the repository after confirmation.
-- **⬅️ Назад** (Back) – return to the list.
+- **✏️ Edit** – change the repository URL (validated again).
+- **🗑 Delete** – remove the repository after confirmation.
+- **⬅️ Back** – return to the list.
 
 **Manual check of a single repository**  
 In the `/check` view, every repository has a 🔄 button — it forces a fresh fetch and updates the release cache.
@@ -142,6 +150,31 @@ notifications arrive already translated (the user's language, otherwise
 `TARGET_LANG`) and without the translate button. On Windows the console can be
 hidden by running `pythonw.exe` instead of `python.exe`; the task's working
 directory is the project root (where `.env` and `subscriptions.json` live).
+
+## Translations
+
+The interface is gettext-based. English source strings live in the code and are
+wrapped in `_()`; translations are catalogs under `locales/<language>/LC_MESSAGES/`.
+Each user's language is stored in `subscriptions.json` (`ui_lang`, default `en`).
+
+After changing or adding a string:
+
+```bash
+pybabel extract -F babel.cfg -k _ -o locales/messages.pot .
+pybabel update -d locales -D messages -i locales/messages.pot --no-fuzzy-matching
+pybabel compile -d locales -D messages   # the bot loads only the .mo file
+```
+
+To add a language, create its catalog once, translate it and compile:
+
+```bash
+pybabel init -d locales -D messages -l <language-code>
+# fill in locales/<language-code>/LC_MESSAGES/messages.po
+pybabel compile -d locales -D messages
+```
+
+The test suite fails if a string in the code has no translation or the compiled
+`.mo` is older than the `.po`.
 
 ## Logging
 

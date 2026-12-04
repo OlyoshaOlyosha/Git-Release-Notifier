@@ -106,6 +106,7 @@ class FakeCallbackMessage:
     def __init__(self, bot=None) -> None:
         self.bot = bot
         self.edit_text = AsyncMock()
+        self.answer = AsyncMock()
         self.chat = types.SimpleNamespace(id=1)
 
 

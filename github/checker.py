@@ -23,6 +23,7 @@ from core.models import (
     load_subscriptions,
 )
 from github.github_api import fetch_last_n_releases, fetch_latest_release
+from ui.i18n import _
 from github.translate import translate_text
 from ui.keyboards import release_translate_keyboard
 
@@ -345,7 +346,7 @@ async def _send_release_notification(
     uid: int,
     repo_name: str,
     release: ReleaseInfo,
-    header: str = "🚀 Новый релиз",
+    header: str | None = None,
     repo_index: int | None = None,
     settings: UserSettings | None = None,
 ) -> None:
@@ -362,6 +363,7 @@ async def _send_release_notification(
     caller logs the failure.
     """
     settings = settings or {}
+    header = header or _("🚀 New release", locale=settings.get("ui_lang"))
     if ONE_SHOT:
         lang = settings.get("translate_lang") or TARGET_LANG
     else:

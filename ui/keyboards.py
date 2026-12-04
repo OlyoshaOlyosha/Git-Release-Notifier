@@ -1,4 +1,4 @@
-"""Keyboard builders for the Telegram bot. Texts are in Russian."""
+"""Keyboard builders for the Telegram bot. Texts are English msgids, translated at render time."""
 
 from aiogram.types import (
     InlineKeyboardButton,
@@ -9,14 +9,15 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 
 from core.models import RepoEntry
+from ui.i18n import _, available_ui_languages
 
 
 def main_menu_keyboard() -> ReplyKeyboardMarkup:
     """Return the persistent main menu with repo actions and settings."""
     builder = ReplyKeyboardBuilder()
-    builder.row(KeyboardButton(text="📋 Мои репозитории"))
-    builder.row(KeyboardButton(text="➕ Добавить репозиторий"))
-    builder.row(KeyboardButton(text="⚙️ Настройки"))
+    builder.row(KeyboardButton(text=_("📋 My repositories")))
+    builder.row(KeyboardButton(text=_("➕ Add repository")))
+    builder.row(KeyboardButton(text=_("⚙️ Settings")))
     return builder.as_markup(resize_keyboard=True)
 
 
@@ -30,12 +31,12 @@ def release_translate_keyboard(rid: int, translated: bool, repo_index: int | Non
     builder = InlineKeyboardBuilder()
     builder.row(
         InlineKeyboardButton(
-            text="🌐 Показать оригинал" if translated else "🌐 Перевести",
+            text=_("🌐 Show original") if translated else _("🌐 Translate"),
             callback_data=f"reltr:{rid}:{1 if translated else 0}",
         )
     )
     if repo_index is not None:
-        builder.row(InlineKeyboardButton(text="⬅️ К репозиторию", callback_data=f"repo:view:{repo_index}"))
+        builder.row(InlineKeyboardButton(text=_("⬅️ Back to repository"), callback_data=f"repo:view:{repo_index}"))
     return builder.as_markup()
 
 
@@ -50,13 +51,13 @@ LANGUAGE_PRESETS: list[tuple[str, str]] = [
 
 
 def settings_keyboard(settings: dict) -> InlineKeyboardMarkup:
-    """Inline keyboard for the settings menu: auto-translate toggle + language."""
+    """Inline keyboard for the settings menu: auto-translate, translation language, interface language."""
     builder = InlineKeyboardBuilder()
     auto = settings.get("auto_translate", False)
     lang = settings.get("translate_lang", "ru")
     builder.row(
         InlineKeyboardButton(
-            text=f"🌐 Автоперевод: {'ВКЛ' if auto else 'ВЫКЛ'}",
+            text=_("🌐 Auto-translate: ON") if auto else _("🌐 Auto-translate: OFF"),
             callback_data="settings:autotrans",
         )
     )
@@ -67,8 +68,19 @@ def settings_keyboard(settings: dict) -> InlineKeyboardMarkup:
             row.append(InlineKeyboardButton(text=f"{mark}{code}", callback_data=f"settings:lang:{code}"))
         builder.row(*row)
     builder.row(
-        InlineKeyboardButton(text="Другой язык…", callback_data="settings:langcustom"),
-        InlineKeyboardButton(text="⬅️ Меню", callback_data="settings:close"),
+        InlineKeyboardButton(text=_("Other language…"), callback_data="settings:langcustom"),
+        InlineKeyboardButton(text=_("⬅️ Menu"), callback_data="settings:close"),
+    )
+    # Interface language: one button per language, named in that language.
+    ui_lang = settings.get("ui_lang", "en")
+    builder.row(
+        *(
+            InlineKeyboardButton(
+                text=f"{'✓ ' if code == ui_lang else ''}{name}",
+                callback_data=f"settings:ui:{code}",
+            )
+            for code, name in available_ui_languages().items()
+        )
     )
     return builder.as_markup()
 
@@ -77,16 +89,18 @@ def settings_text(settings: dict) -> str:
     """Human-readable settings summary for the settings menu."""
     auto = settings.get("auto_translate", False)
     lang = settings.get("translate_lang", "ru")
-    mode = (
-        "включён — релизы приходят сразу переведёнными"
-        if auto
-        else ("выключен — под каждым релизом есть кнопка «🌐 Перевести»")
-    )
+    mode = _("on — releases arrive already translated") if auto else _("off — each release has a “🌐 Translate” button")
     return (
-        "<b>⚙️ Настройки</b>\n\n"
-        f"<b>Перевод релизов</b>\n"
-        f"Автоперевод: {'включён' if auto else 'выключен'} ({mode})\n"
-        f"Язык перевода: <b>{lang}</b>"
+        _("⚙️ Settings")
+        + "\n\n"
+        + "<b>"
+        + _("Release translation")
+        + "</b>\n"
+        + _("Auto-translate: {mode}").format(mode=mode)
+        + "\n"
+        + _("Translation language: <b>{lang}</b>").format(lang=lang)
+        + "\n\n"
+        + _("Interface language: {name}").format(name=available_ui_languages().get(settings.get("ui_lang", "en"), ""))
     )
 
 
@@ -108,7 +122,7 @@ def repo_list_keyboard(
     builder = InlineKeyboardBuilder()
 
     for idx, repo in enumerate(page_repos, start=start_idx):
-        name = repo.get("name", "неизвестный")
+        name = repo.get("name", "unknown")
         builder.row(InlineKeyboardButton(text=name, callback_data=f"repo:view:{idx}"))
 
     # Add navigation row if needed
@@ -128,8 +142,8 @@ def confirmation_keyboard(index: int) -> InlineKeyboardMarkup:
     """Return a confirmation keyboard for repo deletion."""
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(text="✅ Да, удалить", callback_data=f"confirm_delete:{index}"),
-        InlineKeyboardButton(text="❌ Отмена", callback_data="cancel_delete"),
+        InlineKeyboardButton(text=_("✅ Yes, delete"), callback_data=f"confirm_delete:{index}"),
+        InlineKeyboardButton(text=_("❌ Cancel"), callback_data="cancel_delete"),
     )
     return builder.as_markup()
 
@@ -144,8 +158,8 @@ def repo_detail_keyboard(
     """
     builder = InlineKeyboardBuilder()
     builder.row(
-        InlineKeyboardButton(text="✏️ Изменить", callback_data=f"repo:edit:{index}"),
-        InlineKeyboardButton(text="🗑 Удалить", callback_data=f"repo:delete:{index}"),
+        InlineKeyboardButton(text=_("✏️ Edit"), callback_data=f"repo:edit:{index}"),
+        InlineKeyboardButton(text=_("🗑 Delete"), callback_data=f"repo:delete:{index}"),
     )
     for i, rel in enumerate(releases or []):
         builder.row(
@@ -156,12 +170,12 @@ def repo_detail_keyboard(
         )
     builder.row(
         InlineKeyboardButton(
-            text=f"🔔 Пре-релизы: {'ВКЛ' if notify_prerelease else 'ВЫКЛ'}",
+            text=_("🔔 Pre-releases: ON") if notify_prerelease else _("🔔 Pre-releases: OFF"),
             callback_data=f"toggle_prerelease:{index}",
         ),
     )
     builder.row(
-        InlineKeyboardButton(text="⬅️ Назад", callback_data="repo_list_back"),
+        InlineKeyboardButton(text=_("⬅️ Back"), callback_data="repo_list_back"),
     )
     return builder.as_markup()
 
@@ -169,7 +183,7 @@ def repo_detail_keyboard(
 def cancel_edit_keyboard() -> InlineKeyboardMarkup:
     """Return a simple inline keyboard with a cancel button for edit URL prompt."""
     builder = InlineKeyboardBuilder()
-    builder.row(InlineKeyboardButton(text="⬅️ Отмена", callback_data="cancel_edit"))
+    builder.row(InlineKeyboardButton(text=_("⬅️ Cancel"), callback_data="cancel_edit"))
     return builder.as_markup()
 
 
@@ -187,7 +201,7 @@ def check_list_keyboard(
     builder = InlineKeyboardBuilder()
 
     for idx, repo in enumerate(page_repos, start=start_idx):
-        name = repo.get("name", "неизвестный")
+        name = repo.get("name", "unknown")
         builder.row(
             InlineKeyboardButton(text=name, callback_data=f"repo:view:{idx}"),
             InlineKeyboardButton(text="🔄", callback_data=f"check_single:{idx}"),

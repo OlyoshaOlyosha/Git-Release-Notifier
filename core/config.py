@@ -17,6 +17,9 @@ API_DELAY_SEC: float = 3.0  # Delay between GitHub API requests to respect rate 
 # off per user and is toggled in the bot's settings menu.
 TARGET_LANG: str = os.getenv("TARGET_LANG", "ru")
 
+# Default interface language; each user can switch it in the settings menu.
+DEFAULT_UI_LANG: str = "en"
+
 # Pagination
 REPOS_PER_PAGE: int = 10  # Number of repos per page in the list
 
