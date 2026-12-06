@@ -230,4 +230,3 @@ locales/*.pot
 # Local-only project docs
 AGENTS.md
 .memory/
-.backup/
