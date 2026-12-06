@@ -229,5 +229,5 @@ subscriptions.json.bak-*
 locales/*.pot
 # Local-only project docs
 AGENTS.md
-tech_instructions.md
-user_commands.md
+.memory/
+.backup/
